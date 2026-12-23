@@ -181,6 +181,10 @@
               </div>
             </div>
             <div>
+              <label for="fParking" class="block text-sm text-slate-300 mb-1.5">充電停車費 (元)（選填）</label>
+              <input id="fParking" type="number" inputmode="decimal" step="1" min="0" placeholder="沒有就留空" class="field">
+            </div>
+            <div>
               <label for="fChargeType" class="block text-sm text-slate-300 mb-1.5">充電方式（選填）</label>
               <select id="fChargeType" class="field">
                 <option value="">未填</option>
@@ -301,7 +305,7 @@
       <div class="flex items-center justify-between gap-3 p-4 sm:p-5">
         <div class="min-w-0">
           <h2 class="text-base font-semibold">實際每公里總成本</h2>
-          <p class="text-xs text-slate-500 mt-0.5">(油資＋電費＋保養＋輪胎＋維修) ÷ 區間行駛里程</p>
+          <p class="text-xs text-slate-500 mt-0.5">(油資＋充電費＋充電停車費＋保養＋輪胎＋維修) ÷ 區間行駛里程</p>
         </div>
         <button type="button" data-toggle="ovhead" aria-expanded="true" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
           <span data-lbl>收合</span>
@@ -533,7 +537,7 @@
   const PALETTE = ['#34d399', '#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#fb7185', '#22d3ee', '#94a3b8'];
   const CATS = [
     { k: 'fuel', label: '油資', color: '#fbbf24' },
-    { k: 'charge', label: '電費', color: '#22d3ee' },
+    { k: 'charge', label: '充電費用', color: '#22d3ee' },   // 電費 + 充電停車費
     { k: 'maintenance', label: '保養', color: '#34d399' },
     { k: 'tire', label: '輪胎', color: '#a78bfa' },
     { k: 'repair', label: '維修', color: '#fb7185' }
@@ -614,7 +618,7 @@
     const kind = KINDS[r.kind] ? r.kind : 'fuel';
     const odometer = toNum(r.odometer);
     if (!Number.isFinite(odometer) || odometer < 0) return null;
-    let liters = 0, amount = 0, fuel = '', kwh = 0, chargeAmount = 0, chargeType = '', desc = '', cost = 0;
+    let liters = 0, amount = 0, fuel = '', kwh = 0, chargeAmount = 0, parkingFee = 0, chargeType = '', desc = '', cost = 0;
     if (kind === 'fuel' || kind === 'both') {
       liters = toNum(r.liters); amount = toNum(r.amount);
       if (!(liters > 0) || !(amount >= 0)) return null;
@@ -624,6 +628,8 @@
       kwh = toNum(r.kwh); chargeAmount = toNum(r.chargeAmount);
       if (!(kwh > 0) || !(chargeAmount >= 0)) return null;
       chargeType = CHARGE_TYPES.includes(r.chargeType) ? r.chargeType : '';
+      const pk = toNum(r.parkingFee);                       // 舊資料沒有此欄位 → 一律視為 0
+      parkingFee = Number.isFinite(pk) && pk > 0 ? pk : 0;
     }
     if (SERVICE.includes(kind)) {
       desc = String(r.desc ?? '').trim().slice(0, 100); cost = toNum(r.cost);
@@ -631,7 +637,7 @@
     }
     return {
       id: String(r.id || uid()), date, kind, odometer,
-      liters, amount, fuel, kwh, chargeAmount, chargeType, desc, cost,
+      liters, amount, fuel, kwh, chargeAmount, parkingFee, chargeType, desc, cost,
       reset: r.reset === true,
       note: String(r.note ?? '').slice(0, 200),
       createdAt: Number(r.createdAt) || Date.now()
@@ -868,12 +874,12 @@
       const hasFuel = r.kind === 'fuel' || r.kind === 'both';
       const hasCharge = r.kind === 'charge' || r.kind === 'both';
       const costs = {
-        fuel: hasFuel ? r.amount : 0, charge: hasCharge ? r.chargeAmount : 0,
+        fuel: hasFuel ? r.amount : 0, charge: hasCharge ? r.chargeAmount + r.parkingFee : 0,   // 充電費 + 停車費
         maintenance: r.kind === 'maintenance' ? r.cost : 0,
         tire: r.kind === 'tire' ? r.cost : 0, repair: r.kind === 'repair' ? r.cost : 0
       };
       const o = {
-        ...r, hasFuel, hasCharge, isService: SERVICE.includes(r.kind), costs,
+        ...r, parking: hasCharge ? r.parkingFee : 0, hasFuel, hasCharge, isService: SERVICE.includes(r.kind), costs,
         total: costs.fuel + costs.charge + costs.maintenance + costs.tire + costs.repair,
         dist: null, distBad: false, fuelState: 'na', kmpl: null, fseg: 0, chargeState: 'na', kmkwh: null, cseg: 0
       };
@@ -901,12 +907,12 @@
   }
 
   function summarize(rows) {
-    const s = { costs: { fuel: 0, charge: 0, maintenance: 0, tire: 0, repair: 0 }, total: 0, liters: 0, kwh: 0, dist: 0, count: rows.length };
+    const s = { costs: { fuel: 0, charge: 0, maintenance: 0, tire: 0, repair: 0 }, total: 0, parking: 0, liters: 0, kwh: 0, dist: 0, count: rows.length };
     rows.forEach((r) => {
       CATS.forEach((c) => { s.costs[c.k] += r.costs[c.k]; });
       s.total += r.total;
       if (r.hasFuel) s.liters += r.liters;
-      if (r.hasCharge) s.kwh += r.kwh;
+      if (r.hasCharge) { s.kwh += r.kwh; s.parking += r.parkingFee; }
       if (r.dist != null && r.dist > 0) s.dist += r.dist;
     });
     s.perKm = s.dist > 0 ? s.total / s.dist : null;
@@ -1257,7 +1263,7 @@
   function rowHtml(r, opts = {}) {
     const lines = [];
     if (r.hasFuel) lines.push(`<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-xs text-slate-500">加油</span>${badge(r.fuel, FUEL_COLOR[r.fuel])}<span class="tabnum">${fmt(r.liters, 2)} L · $${fmt(r.amount, 0)}</span></div>`);
-    if (r.hasCharge) lines.push(`<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-xs text-slate-500">充電</span>${r.chargeType ? badge(r.chargeType, 'cyan') : ''}<span class="tabnum">${fmt(r.kwh, 2)} kWh · $${fmt(r.chargeAmount, 0)}</span></div>`);
+    if (r.hasCharge) lines.push(`<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-xs text-slate-500">充電</span>${r.chargeType ? badge(r.chargeType, 'cyan') : ''}<span class="tabnum">${fmt(r.kwh, 2)} kWh · $${fmt(r.chargeAmount + r.parkingFee, 0)}</span>${r.parkingFee > 0 ? badge('含停車費 $' + fmt(r.parkingFee, 0), 'amber') : ''}</div>`);
     if (r.isService) lines.push(`<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-xs text-slate-500">項目</span><span class="break-words">${esc(r.desc)}</span><span class="tabnum">· $${fmt(r.cost, 0)}</span></div>`);
     const editing = r.id === ui.editId;
     return `
@@ -1331,6 +1337,7 @@
           <div>
             <dt class="flex items-center gap-1.5 text-xs text-slate-400"><span class="inline-block h-2.5 w-2.5 rounded-sm" style="background:${c.color}"></span>${c.label}</dt>
             <dd class="mt-1 text-lg font-semibold tabnum">$${fmt(s.costs[c.k], 0)}</dd>
+            ${c.k === 'charge' && s.parking > 0 ? `<div class="text-xs text-amber-300 tabnum">含停車費 $${fmt(s.parking, 0)}</div>` : ''}
           </div>`).join('')}
       </dl>
       <dl class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-3 gap-3">
@@ -1506,6 +1513,8 @@
       fuel: (document.querySelector('input[name="fuel"]:checked') || {}).value || '95',
       kwh: parseFloat($('fKwh').value),
       chargeAmount: parseFloat($('fChargeAmount').value),
+      parking: parseFloat($('fParking').value),
+      parkingRaw: $('fParking').value.trim(),
       chargeType: $('fChargeType').value,
       desc: $('fDesc').value.trim(),
       cost: parseFloat($('fCost').value),
@@ -1514,7 +1523,7 @@
   }
 
   function clearForm() {
-    ['fOdo', 'fLiters', 'fAmount', 'fKwh', 'fChargeAmount', 'fDesc', 'fCost', 'fNote'].forEach((id) => { $(id).value = ''; });
+    ['fOdo', 'fLiters', 'fAmount', 'fKwh', 'fChargeAmount', 'fParking', 'fDesc', 'fCost', 'fNote'].forEach((id) => { $(id).value = ''; });
     $('fChargeType').value = '';
     $('fReset').checked = false;
     $('fDate').value = todayStr();
@@ -1582,6 +1591,7 @@
     if (k === 'charge' || k === 'both') {
       if (!Number.isFinite(f.kwh) || f.kwh <= 0) return showError('充電度數必須大於 0');
       if (!Number.isFinite(f.chargeAmount) || f.chargeAmount < 0) return showError('請輸入正確的電費（元）');
+      if (f.parkingRaw !== '' && (!Number.isFinite(f.parking) || f.parking < 0)) return showError('充電停車費必須是 0 以上的數字（沒有就留空）');
     }
     if (SERVICE.includes(k)) {
       if (!f.desc) return showError(`請填寫${KINDS[k]}項目說明`);
@@ -1589,7 +1599,7 @@
     }
 
     const existing = ui.editId ? records.find((r) => r.id === ui.editId) : null;
-    const rec = normalize({ ...f, id: existing ? existing.id : uid(), createdAt: existing ? existing.createdAt : Date.now(), reset: false });
+    const rec = normalize({ ...f, parkingFee: Number.isFinite(f.parking) ? f.parking : 0, id: existing ? existing.id : uid(), createdAt: existing ? existing.createdAt : Date.now(), reset: false });
     if (!rec) return showError('資料格式有誤，請檢查欄位');
 
     const force = $('fReset').checked;
@@ -1626,6 +1636,7 @@
     $('fKwh').value = r.kwh || '';
     $('fChargeAmount').value = r.kind === 'charge' || r.kind === 'both' ? r.chargeAmount : '';
     $('fChargeType').value = r.chargeType || '';
+    $('fParking').value = (r.kind === 'charge' || r.kind === 'both') && r.parkingFee > 0 ? r.parkingFee : '';
     $('fDesc').value = r.desc || '';
     $('fCost').value = SERVICE.includes(r.kind) ? r.cost : '';
     $('fNote').value = r.note || '';
@@ -1821,12 +1832,12 @@
     if (!currentVehicle()) return toast('請先登入並選擇車輛', 'error');
     if (!records.length) return toast('目前沒有資料可匯出', 'error');
     const head = ['日期', '類別', '總里程(km)', '與前次差距(km)', '重置', '油種', '加油公升(L)', '油資(元)', '油耗(km/L)',
-      '充電度數(kWh)', '電費(元)', '充電方式', '電耗(km/kWh)', '項目說明', '保養/輪胎/維修費用(元)', '單筆總費用(元)', '備註'];
+      '充電度數(kWh)', '電費(元)', '充電停車費(元)', '充電方式', '電耗(km/kWh)', '項目說明', '保養/輪胎/維修費用(元)', '單筆總費用(元)', '備註'];
     const st = (s, v) => (s === 'ok' ? v.toFixed(2) : s === 'base' ? '基準' : s === 'bad' ? '里程異常' : '');
     const lines = compute(records).map((r) => [
       csvNum(r.date), csvText(KINDS[r.kind]), csvNum(r.odometer), csvNum(r.dist), r.reset ? '是' : '',
       csvText(r.fuel), csvNum(r.hasFuel ? r.liters : ''), csvNum(r.hasFuel ? r.amount : ''), csvText(st(r.fuelState, r.kmpl)),
-      csvNum(r.hasCharge ? r.kwh : ''), csvNum(r.hasCharge ? r.chargeAmount : ''), csvText(r.chargeType), csvText(st(r.chargeState, r.kmkwh)),
+      csvNum(r.hasCharge ? r.kwh : ''), csvNum(r.hasCharge ? r.chargeAmount : ''), csvNum(r.hasCharge ? r.parkingFee : ''), csvText(r.chargeType), csvText(st(r.chargeState, r.kmkwh)),
       csvText(r.desc), csvNum(r.isService ? r.cost : ''), csvNum(r.total), csvText(r.note)
     ].join(','));
     const csv = '\uFEFF' + [head.join(','), ...lines].join('\r\n'); // BOM 讓 Excel 正確顯示中文
@@ -1880,7 +1891,7 @@
       if (importedSettings) settings = importedSettings;
       toast(`已取代，共 ${uniq.length} 筆`);
     } else {
-      const sig = (r) => `${r.date}|${r.kind}|${r.odometer}|${r.liters}|${r.amount}|${r.kwh}|${r.chargeAmount}|${r.desc}|${r.cost}`;
+      const sig = (r) => `${r.date}|${r.kind}|${r.odometer}|${r.liters}|${r.amount}|${r.kwh}|${r.chargeAmount}|${r.parkingFee}|${r.desc}|${r.cost}`;
       const ids = new Set(records.map((r) => r.id));
       const sigs = new Set(records.map(sig));
       const added = [];
