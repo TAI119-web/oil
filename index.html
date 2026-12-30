@@ -209,6 +209,12 @@
           </div>
 
           <div>
+            <label for="fTag" class="block text-sm text-slate-300 mb-1.5">標籤／站點（選填）</label>
+            <input id="fTag" type="text" maxlength="30" list="tagList" placeholder="例如 中油、充電站、停車場、代檢廠" class="field">
+            <datalist id="tagList"></datalist>
+          </div>
+
+          <div>
             <label for="fNote" class="block text-sm text-slate-300 mb-1.5">備註（選填）</label>
             <input id="fNote" type="text" maxlength="100" placeholder="例如 原廠、高速公路、加滿" class="field">
           </div>
@@ -299,7 +305,27 @@
         <button type="button" data-mode="year" class="px-4 py-1.5 rounded-lg text-sm transition">以年檢視</button>
       </div>
       <select id="periodSel" class="field !py-2 !w-auto min-w-[9rem]" aria-label="選擇期間"></select>
+      <button id="allToggle" type="button" role="switch" aria-checked="false" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm transition">
+        <span id="allKnob" class="relative inline-block h-5 w-9 rounded-full bg-slate-700 transition"><span class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white transition-transform"></span></span>
+        <span>全部車輛合計</span>
+      </button>
     </div>
+
+    <section id="sec-all" class="hidden rounded-2xl bg-slate-900 border border-slate-800">
+      <div class="flex items-center justify-between gap-3 p-4 sm:p-5">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold">全部車輛合計</h2>
+          <p id="allSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-toggle="pall" aria-expanded="true" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
+          <span data-lbl>收合</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div data-body="pall" class="px-4 pb-5 sm:px-5">
+        <div id="allBody"></div>
+      </div>
+    </section>
 
     <section id="sec-ovhead" class="rounded-2xl bg-slate-900 border border-slate-800">
       <div class="flex items-center justify-between gap-3 p-4 sm:p-5">
@@ -315,6 +341,26 @@
       <div data-body="ovhead" class="px-4 pb-5 sm:px-5">
         <div id="ovHeadline"></div>
         <p class="mt-3 text-xs text-slate-500 leading-relaxed">區間行駛里程＝該期間內每筆紀錄與其前一筆的里程差總和（跨月的第一筆也計入該筆所在月份）；「重置」那一筆不計里程差。</p>
+      </div>
+    </section>
+
+    <section id="sec-calc" class="rounded-2xl bg-slate-900 border border-slate-800">
+      <div class="flex items-center justify-between gap-3 p-4 sm:p-5">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold">每公里成本計算器</h2>
+          <p class="text-xs text-slate-500 mt-0.5">自選要計入的項目，即時重算本區間的總額與元/km</p>
+        </div>
+        <button type="button" data-toggle="pcalc" aria-expanded="true" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium transition">
+          <span data-lbl>收合</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div data-body="pcalc" class="px-4 pb-5 sm:px-5">
+        <p class="text-xs text-slate-500 mb-2">快速組合</p>
+        <div id="calcPresets" class="flex flex-wrap gap-2"></div>
+        <p class="mt-4 text-xs text-slate-500 mb-2">計入項目（可複選，記憶於這台車輛）</p>
+        <div id="calcToggles" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div id="calcOut" class="mt-4 rounded-xl bg-slate-950/60 border border-slate-800 p-4"></div>
       </div>
     </section>
 
@@ -482,6 +528,33 @@
       <input id="vfNote" type="text" maxlength="40" placeholder="例如 ABC-1234" class="field">
     </div>
 
+    <div class="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-3">
+      <p class="text-xs font-medium text-emerald-300">固定支出與到期提醒（選填，留空視為 0）</p>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2">
+          <label for="vfTax" class="block text-sm text-slate-300 mb-1.5">年度稅金 (元)<span class="block text-xs text-slate-500">牌照稅＋燃料稅</span></label>
+          <input id="vfTax" type="number" inputmode="decimal" step="1" min="0" placeholder="例如 11230" class="field">
+        </div>
+        <div>
+          <label for="vfIns" class="block text-sm text-slate-300 mb-1.5">年度保險費 (元)</label>
+          <input id="vfIns" type="number" inputmode="decimal" step="1" min="0" placeholder="例如 18000" class="field">
+        </div>
+        <div>
+          <label for="vfInspect" class="block text-sm text-slate-300 mb-1.5">驗車費 (元)</label>
+          <input id="vfInspect" type="number" inputmode="decimal" step="1" min="0" placeholder="例如 1500" class="field">
+        </div>
+        <div>
+          <label for="vfInsDue" class="block text-sm text-slate-300 mb-1.5">下次續保／繳費日</label>
+          <input id="vfInsDue" type="date" class="field">
+        </div>
+        <div>
+          <label for="vfInspectDue" class="block text-sm text-slate-300 mb-1.5">下次驗車日</label>
+          <input id="vfInspectDue" type="date" class="field">
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">距到期日 ≤ 100 天時，會在「紀錄與維護」頁頂端顯示紅色提醒。</p>
+    </div>
+
     <p id="vfError" class="hidden text-sm text-rose-200 bg-rose-500/10 border border-rose-500/40 rounded-xl px-3 py-2" role="alert"></p>
 
     <div id="vfActions" class="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
@@ -541,6 +614,20 @@
     { k: 'maintenance', label: '保養', color: '#34d399' },
     { k: 'tire', label: '輪胎', color: '#a78bfa' },
     { k: 'repair', label: '維修', color: '#fb7185' }
+  ];
+  // 每公里成本計算器可複選的項目與快捷組合
+  const CALC_ITEMS = [
+    { k: 'fuel', label: '油資' }, { k: 'charge', label: '充電費' }, { k: 'parking', label: '充電停車費' },
+    { k: 'maintenance', label: '保養' }, { k: 'tire', label: '換輪胎' }, { k: 'repair', label: '維修' },
+    { k: 'fixed', label: '稅金/保險' }, { k: 'inspect', label: '驗車' }
+  ];
+  const CALC_ORDER = CALC_ITEMS.map((i) => i.k);
+  const CALC_DEFAULT = ['fuel', 'charge', 'parking', 'maintenance', 'tire', 'repair'];
+  const CALC_PRESETS = [
+    { id: 'energy', label: '能源成本', keys: ['fuel', 'charge', 'parking'], hint: '油資＋充電費＋停車費' },
+    { id: 'daily', label: '日常移動', keys: ['fuel', 'charge', 'parking', 'maintenance', 'tire'], hint: '能源＋保養＋輪胎' },
+    { id: 'upkeep', label: '養車成本', keys: CALC_DEFAULT, hint: '全部紀錄花費（含維修）' },
+    { id: 'full', label: '全成本（含稅保驗車）', keys: CALC_ORDER, hint: '再加稅金/保險與驗車攤提' }
   ];
   const REM = {
     maintenance: { label: '保養', alert: '保養', ph: { months: 6, km: 5000 } },
@@ -639,6 +726,7 @@
       id: String(r.id || uid()), date, kind, odometer,
       liters, amount, fuel, kwh, chargeAmount, parkingFee, chargeType, desc, cost,
       reset: r.reset === true,
+      tag: clipChars(String(r.tag ?? '').trim(), 30),
       note: String(r.note ?? '').slice(0, 200),
       createdAt: Number(r.createdAt) || Date.now()
     };
@@ -658,6 +746,18 @@
   const settingsEmpty = (s) => remEmpty(s.maintenance) && remEmpty(s.tire);
 
   /* ---------- Vehicles ---------- */
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  function normFixed(o) {
+    o = o || {};
+    const money = (v) => { const n = toNum(v); return Number.isFinite(n) && n > 0 ? n : 0; };   // 舊車輛沒有這些欄位 → 0 / 空
+    return {
+      taxYear: money(o.taxYear), insuranceYear: money(o.insuranceYear), inspectFee: money(o.inspectFee),
+      insuranceDue: DATE_RE.test(o.insuranceDue || '') ? o.insuranceDue : '',
+      inspectDue: DATE_RE.test(o.inspectDue || '') ? o.inspectDue : '',
+      calcSel: Array.isArray(o.calcSel) ? CALC_ORDER.filter((k) => o.calcSel.includes(k)) : null
+    };
+  }
+  const fixedEmpty = (f) => !f.taxYear && !f.insuranceYear && !f.inspectFee && !f.insuranceDue && !f.inspectDue && f.calcSel == null;
   function normVehicle(id, data) {
     data = data || {};
     const type = VTYPES[data.type] ? data.type : 'phev';
@@ -669,6 +769,7 @@
       color: safeColor(data.color, VTYPES[type].color),
       note: clipChars(String(data.note || '').trim(), 40),
       settings: normSettings(data.settings),
+      ...normFixed(data),
       createdAt: Number(data.createdAt) || 0
     };
   }
@@ -683,7 +784,7 @@
   };
   const ui = {
     tab: 'rec', pmode: 'month', pkey: null, cmode: 'month', dfilter: 'all',
-    kind: 'fuel', editId: null, collapsed: { settings: true, backup: true }, vehicleByUid: {}
+    kind: 'fuel', editId: null, collapsed: { settings: true, backup: true }, vehicleByUid: {}, allVeh: false
   };
   (function loadUI() {
     try {
@@ -691,13 +792,15 @@
       if (['rec', 'over', 'trend'].includes(o.tab)) ui.tab = o.tab;
       if (o.pmode === 'year') ui.pmode = 'year';
       if (o.cmode === 'year') ui.cmode = 'year';
+      if (o.allVeh === true) ui.allVeh = true;
       if (o.collapsed && typeof o.collapsed === 'object') Object.assign(ui.collapsed, o.collapsed);
       if (o.vehicleByUid && typeof o.vehicleByUid === 'object') ui.vehicleByUid = o.vehicleByUid;
     } catch (e) { /* ignore */ }
   })();
-  const saveUI = () => store.set(KEYS.ui, JSON.stringify({ tab: ui.tab, pmode: ui.pmode, cmode: ui.cmode, collapsed: ui.collapsed, vehicleByUid: ui.vehicleByUid }));
+  const saveUI = () => store.set(KEYS.ui, JSON.stringify({ tab: ui.tab, pmode: ui.pmode, cmode: ui.cmode, allVeh: ui.allVeh, collapsed: ui.collapsed, vehicleByUid: ui.vehicleByUid }));
 
   let records = [];
+  let allRecs = {};   // 「全部車輛合計」用：vehicleId → 該車全部紀錄
   let settings = normSettings();
   const currentVehicle = () => state.vehicles.find((v) => v.id === state.vid) || null;
   const canWrite = () => !!(state.fbReady && state.user && currentVehicle());
@@ -729,7 +832,7 @@
 
   /* ---------- Firebase 存取層 ---------- */
   const fb = {};
-  let vUnsub = null, rUnsub = null;
+  let vUnsub = null, rUnsub = null, aUnsubs = {};
 
   const col = (...p) => fb.collection(fb.db, 'users', state.user.uid, ...p);
   const dref = (...p) => fb.doc(fb.db, 'users', state.user.uid, ...p);
@@ -758,11 +861,15 @@
       } catch (e) { fb.db = fsM.getFirestore(app); }
       Object.assign(fb, {
         GoogleAuthProvider: authM.GoogleAuthProvider, signInWithPopup: authM.signInWithPopup,
-        signInWithRedirect: authM.signInWithRedirect, signOut: authM.signOut, onAuthStateChanged: authM.onAuthStateChanged,
+        signInWithRedirect: authM.signInWithRedirect, getRedirectResult: authM.getRedirectResult, signOut: authM.signOut, onAuthStateChanged: authM.onAuthStateChanged,
         collection: fsM.collection, doc: fsM.doc, onSnapshot: fsM.onSnapshot, setDoc: fsM.setDoc,
         updateDoc: fsM.updateDoc, deleteDoc: fsM.deleteDoc, writeBatch: fsM.writeBatch, getDocs: fsM.getDocs
       });
       state.fbReady = true;
+      // 手機／PWA 走整頁導向登入：回到本頁後在這裡接住結果與錯誤
+      if (fb.getRedirectResult) {
+        fb.getRedirectResult(fb.auth).then((res) => { if (res && res.user) toast('登入成功'); }).catch(authFail);
+      }
       fb.onAuthStateChanged(fb.auth, onAuthChanged, (e) => { state.authReady = true; state.fbError = errMsg(e); render(); });
     } catch (e) {
       state.fbError = (e && e.message) || String(e);
@@ -772,7 +879,20 @@
   }
 
   function stopRecords() { if (rUnsub) { rUnsub(); rUnsub = null; } }
-  function stopAll() { stopRecords(); if (vUnsub) { vUnsub(); vUnsub = null; } }
+  function stopAllVeh() { Object.values(aUnsubs).forEach((f) => f()); aUnsubs = {}; allRecs = {}; }
+  function syncAllVeh() {
+    if (!ui.allVeh || !state.user || !state.fbReady) { stopAllVeh(); return; }
+    const ids = new Set(state.vehicles.map((v) => v.id));
+    Object.keys(aUnsubs).forEach((id) => { if (!ids.has(id)) { aUnsubs[id](); delete aUnsubs[id]; delete allRecs[id]; } });
+    state.vehicles.forEach((v) => {
+      if (aUnsubs[v.id]) return;
+      aUnsubs[v.id] = fb.onSnapshot(col('vehicles', v.id, 'records'), (snap) => {
+        allRecs[v.id] = snap.docs.map((d) => normalize({ ...d.data(), id: d.id })).filter(Boolean);
+        render();
+      }, (e) => toast(`讀取「${v.name}」紀錄失敗：${errMsg(e)}`, 'error'));
+    });
+  }
+  function stopAll() { stopRecords(); stopAllVeh(); if (vUnsub) { vUnsub(); vUnsub = null; } }
 
   function onAuthChanged(user) {
     state.authReady = true;
@@ -814,6 +934,7 @@
       if (state.filledFor !== cur.id) { state.filledFor = cur.id; fillSettingsInputs(); }
     }
     if (!list.length && !state.promptedFirst) { state.promptedFirst = true; openVehicleModal('add', { first: true }); }
+    syncAllVeh();
     render();
     if (state.firstRun && list.length && !state.legacyAsked) { state.legacyAsked = true; askLegacyDialog(); }
   }
@@ -841,21 +962,34 @@
   }
 
   /* ---------- 登入 / 登出 ---------- */
+  const preferRedirect = () => {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        navigator.standalone === true || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    } catch (e) { return false; }
+  };
+  function authFail(e) {
+    const c = e && e.code;
+    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return;
+    if (c === 'auth/unauthorized-domain') toast('此網址尚未加入 Firebase 授權網域（Authentication → Settings → Authorized domains）', 'error');
+    else if (c === 'auth/operation-not-supported-in-this-environment') toast('此環境不支援 Google 登入，請用 http(s) 網址開啟（如 localhost 或 Firebase Hosting），不要直接開啟檔案', 'error');
+    else if (c === 'auth/web-storage-unsupported') toast('瀏覽器封鎖了網站儲存空間，無法完成登入（請關閉無痕模式，或允許此網站儲存資料）', 'error');
+    else if (c === 'auth/network-request-failed') toast('網路連線失敗，請檢查網路後再試一次', 'error');
+    else toast(`登入失敗：${errMsg(e)}`, 'error');
+  }
   async function signIn() {
     if (!state.fbReady) return toast(state.fbError ? `雲端元件載入失敗：${state.fbError}` : '雲端元件載入中，請稍候再試', 'error');
     const provider = new fb.GoogleAuthProvider();
+    if (provider.setCustomParameters) provider.setCustomParameters({ prompt: 'select_account' });
+    const viaRedirect = async () => {
+      toast('正在前往 Google 登入…');
+      try { await fb.signInWithRedirect(fb.auth, provider); } catch (e) { authFail(e); }
+    };
+    if (preferRedirect()) return viaRedirect();          // 手機 / 已安裝的 PWA：彈出視窗常被擋，直接整頁導向
     try { await fb.signInWithPopup(fb.auth, provider); }
     catch (e) {
-      const c = e && e.code;
-      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
-      if (c === 'auth/popup-blocked') {
-        toast('彈出視窗被擋下，改用整頁登入…');
-        fb.signInWithRedirect(fb.auth, provider).catch((e2) => toast(`登入失敗：${errMsg(e2)}`, 'error'));
-      } else if (c === 'auth/unauthorized-domain') {
-        toast('此網址尚未加入 Firebase 授權網域（Authentication → Settings → Authorized domains）', 'error');
-      } else if (c === 'auth/operation-not-supported-in-this-environment') {
-        toast('此環境不支援 Google 登入，請用 http(s) 網址開啟（如 localhost 或 Firebase Hosting），不要直接開啟檔案', 'error');
-      } else toast(`登入失敗：${errMsg(e)}`, 'error');
+      if (e && e.code === 'auth/popup-blocked') { toast('彈出視窗被擋下，改用整頁登入…'); return viaRedirect(); }
+      authFail(e);
     }
   }
   async function doSignOut() {
@@ -977,6 +1111,15 @@
         ? `⚠ ${label}已逾期：${remParts(st, true).join(' / ')}`
         : `⚠ ${label}剩餘 ${remParts(st, false).join(' / ')}`);
     });
+    const fv = currentVehicle();
+    if (fv) {
+      [['insuranceDue', '續保／繳費'], ['inspectDue', '驗車']].forEach(([f, label]) => {
+        if (!fv[f]) return;
+        const d = daysBetween(today, fv[f]);
+        if (d > URGENT_DAYS) return;
+        lines.push(d < 0 ? `⚠ ${label}已逾期 ${-d} 天（${fv[f]}）` : `⚠ ${label}剩餘 ${d} 天（${fv[f]}）`);
+      });
+    }
     const bar = $('alertBar');
     bar.classList.toggle('hidden', !lines.length);
     bar.innerHTML = lines.map((t) => `<p>${esc(t)}</p>`).join('');
@@ -1273,6 +1416,7 @@
             <span class="font-semibold tabnum">${esc(r.date)}</span>
             ${badge(KINDS[r.kind], KIND_COLOR[r.kind])}
             ${r.reset ? badge('重置', 'amber') : ''}
+            ${r.tag ? badge('📍 ' + r.tag, 'slate') : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" data-edit="${esc(r.id)}" class="px-2.5 py-1 rounded-lg text-xs text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border border-slate-700 transition">編輯</button>
@@ -1298,30 +1442,132 @@
   }
 
   /* ---------- Render: page 2 ---------- */
+  const calcSel = (v) => (v && Array.isArray(v.calcSel) ? v.calcSel : CALC_DEFAULT);
+  // 固定支出攤提：費用 × 天數 / 365；以年檢視則計入完整金額
+  function periodInfo() {
+    if (ui.pmode === 'year') return { factor: 1, days: 365, whole: true };
+    const [y, m] = ui.pkey.split('-').map(Number);
+    const days = new Date(y, m, 0).getDate();
+    return { factor: days / 365, days, whole: false };
+  }
+
+  function renderCalc(s) {
+    const v = currentVehicle(), sel = new Set(calcSel(v)), can = !!v;
+    const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+    const on = 'bg-emerald-500/15 border-emerald-400 text-emerald-200';
+    const off = 'bg-slate-950 border-slate-700 text-slate-400 hover:bg-slate-800';
+    $('calcPresets').innerHTML = CALC_PRESETS.map((p) => `
+      <button type="button" data-cpreset="${p.id}" title="${esc(p.hint)}" class="px-3 py-1.5 rounded-lg border text-sm transition ${same(p.keys, [...sel]) ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-semibold' : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'}">${esc(p.label)}</button>`).join('');
+    $('calcToggles').innerHTML = CALC_ITEMS.map((it) => `
+      <button type="button" data-ckey="${it.k}" aria-pressed="${sel.has(it.k)}" class="px-3 py-2 rounded-xl border text-sm transition ${sel.has(it.k) ? on : off}">${sel.has(it.k) ? '✓ ' : ''}${esc(it.label)}</button>`).join('');
+    const out = $('calcOut');
+    if (!s || !ui.pkey) { out.innerHTML = '<p class="text-sm text-slate-500 text-center py-2">尚無資料</p>'; return; }
+    const pi = periodInfo();
+    const fixedYear = v ? v.taxYear + v.insuranceYear : 0, inspectYear = v ? v.inspectFee : 0;
+    const amt = {
+      fuel: s.costs.fuel, charge: Math.max(0, s.costs.charge - s.parking), parking: s.parking,
+      maintenance: s.costs.maintenance, tire: s.costs.tire, repair: s.costs.repair,
+      fixed: fixedYear * pi.factor, inspect: inspectYear * pi.factor
+    };
+    let total = 0;
+    CALC_ITEMS.forEach((it) => { if (sel.has(it.k)) total += amt[it.k]; });
+    const perKm = s.dist > 0 && sel.size ? total / s.dist : null;
+    const notes = [];
+    const amortNote = (label, yearly, v2) => {
+      if (!yearly) return `${label}：尚未設定金額（到「編輯車輛」填寫）`;
+      return pi.whole ? `${label}：整年度，計入完整金額 $${fmt(v2, 0)}`
+        : `${label}：$${fmt(yearly, 0)} × ${pi.days} 天 ÷ 365 ＝ $${fmt(v2, 0)}`;
+    };
+    if (sel.has('fixed')) notes.push(amortNote('稅金/保險攤提', fixedYear, amt.fixed));
+    if (sel.has('inspect')) notes.push(amortNote('驗車攤提', inspectYear, amt.inspect));
+    out.innerHTML = `
+      <div class="grid grid-cols-2 gap-4">
+        <div><p class="text-xs text-slate-400">區間總額</p><p class="mt-1 text-2xl sm:text-3xl font-bold tabnum"><span class="text-base text-slate-400 font-medium">$</span>${fmt(total, 0)}</p></div>
+        <div><p class="text-xs text-slate-400">每公里成本</p><p class="mt-1 text-2xl sm:text-3xl font-bold tabnum text-emerald-400">${perKm != null ? fmt(perKm, 2) + '<span class="text-sm text-slate-400 font-medium"> 元/km</span>' : '—'}</p></div>
+      </div>
+      <p class="mt-3 text-xs text-slate-400 tabnum">${periodLabel(ui.pkey)}・區間行駛里程 ${kmFmt(s.dist)} km・已選 ${sel.size} 項${can ? '' : '（登入後可儲存選項）'}</p>
+      ${sel.size ? '' : '<p class="mt-1 text-xs text-amber-300">請至少選擇一個項目。</p>'}
+      ${notes.map((t) => `<p class="mt-1 text-xs text-slate-500 leading-relaxed">${esc(t)}</p>`).join('')}`;
+  }
+
+  function renderAll(allRows) {
+    const pi = periodInfo();
+    const loaded = state.vehicles.every((v) => allRecs[v.id] !== undefined);
+    $('allSub').textContent = `${periodLabel(ui.pkey)}・${state.vehicles.length} 台車輛${loaded ? '' : '・載入中…'}`;
+    let tRec = 0, tFix = 0;
+    const cards = state.vehicles.map((v) => {
+      const sm = summarize(groupBy(allRows[v.id] || [], ui.pmode).get(ui.pkey) || []);
+      const fx = (v.taxYear + v.insuranceYear + v.inspectFee) * pi.factor;
+      tRec += sm.total; tFix += fx;
+      const cur = v.id === state.vid;
+      return `
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-slate-950/60 border ${cur ? 'border-emerald-500/50' : 'border-slate-800'} p-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="h-10 w-10 shrink-0 grid place-items-center rounded-xl border text-xl" style="${chipStyle(v.color)}">${esc(v.icon)}</span>
+            <div class="min-w-0">
+              <p class="truncate font-medium">${esc(v.name)} ${cur ? badge('目前', 'emerald') : ''}</p>
+              <p class="text-xs text-slate-500 tabnum">${sm.count} 筆・${kmFmt(sm.dist)} km・${sm.perKm != null ? fmt(sm.perKm, 2) + ' 元/km' : '資料不足'}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-semibold tabnum">$${fmt(sm.total + fx, 0)}</p>
+            <p class="text-xs text-slate-500 tabnum">紀錄 $${fmt(sm.total, 0)}${fx > 0 ? ` ＋ 固定 $${fmt(fx, 0)}` : ''}</p>
+          </div>
+        </div>`;
+    });
+    $('allBody').innerHTML = `
+      <div>
+        <p class="text-xs text-slate-400">名下所有車輛總花費</p>
+        <p class="mt-1 text-3xl font-bold tabnum"><span class="text-base text-slate-400 font-medium">$</span>${fmt(tRec + tFix, 0)}</p>
+        <p class="mt-1 text-xs text-slate-500 tabnum">紀錄花費 $${fmt(tRec, 0)} ＋ 固定支出攤提 $${fmt(tFix, 0)}</p>
+      </div>
+      <div class="mt-4 space-y-2">${cards.join('')}</div>
+      <p class="mt-3 text-xs text-slate-500 leading-relaxed">固定支出（稅金、保險、驗車）${pi.whole ? '以年檢視計入完整金額' : `依 ${pi.days} 天 ÷ 365 按比例攤提`}。下方其餘卡片仍是目前這台車輛的明細。</p>`;
+  }
+
   function renderOverview(rows) {
     setSeg($('pmode'), 'mode', ui.pmode);
+    const allOn = !!(ui.allVeh && state.user && state.vehicles.length);
+    $('allToggle').setAttribute('aria-checked', String(!!ui.allVeh));
+    $('allKnob').classList.toggle('!bg-emerald-500', !!ui.allVeh);
+    $('allKnob').firstElementChild.classList.toggle('translate-x-4', !!ui.allVeh);
+    $('sec-all').classList.toggle('hidden', !allOn);
+
     const groups = groupBy(rows, ui.pmode);
-    const keys = [...groups.keys()].sort().reverse();
+    const keySet = new Set(groups.keys());
+    const allRows = {};
+    if (allOn) {
+      state.vehicles.forEach((v) => {
+        allRows[v.id] = compute(allRecs[v.id] || []);
+        groupBy(allRows[v.id], ui.pmode).forEach((_, k) => keySet.add(k));
+      });
+    }
+    const keys = [...keySet].sort().reverse();
     const sel = $('periodSel');
     if (!keys.length) {
       sel.innerHTML = '<option>—</option>'; sel.disabled = true;
       $('ovHeadline').innerHTML = '<p class="text-3xl font-bold text-slate-500">資料不足</p>';
       $('ovSummary').innerHTML = '<p class="text-center text-sm text-slate-500 py-6">尚無資料</p>';
       $('detailList').innerHTML = ''; $('dCount').textContent = '尚無資料';
+      renderCalc(null);
+      if (allOn) { $('allSub').textContent = '尚無資料'; $('allBody').innerHTML = '<p class="text-center text-sm text-slate-500 py-4">尚無資料</p>'; }
       return;
     }
     sel.disabled = false;
-    if (!ui.pkey || !groups.has(ui.pkey)) ui.pkey = keys[0];
+    if (!ui.pkey || !keySet.has(ui.pkey)) ui.pkey = keys[0];
     sel.innerHTML = keys.map((k) => `<option value="${k}">${periodLabel(k)}</option>`).join('');
     sel.value = ui.pkey;
 
-    const prow = groups.get(ui.pkey);
+    const prow = groups.get(ui.pkey) || [];
     const s = summarize(prow);
 
     $('ovHeadline').innerHTML = s.perKm != null
       ? `<p class="text-5xl sm:text-6xl font-bold tabnum text-emerald-400">${fmt(s.perKm, 2)}<span class="text-lg text-slate-400 font-medium"> 元/km</span></p>`
       : `<p class="text-3xl sm:text-4xl font-bold text-slate-400">資料不足</p>
          <p class="mt-1 text-sm text-slate-500">此區間需有至少兩筆不同里程的紀錄，才能計算行駛里程。</p>`;
+
+    renderCalc(s);
+    if (allOn) renderAll(allRows);
 
     const share = (v) => (s.total > 0 ? (v / s.total) * 100 : 0);
     $('ovSummary').innerHTML = `
@@ -1476,6 +1722,15 @@
     renderCharts(rows);
     syncEditUI();
     updateHint();
+    refreshTagList();
+  }
+
+  const TAG_DEFAULTS = ['中油', '台塑石化', '全國加油站', '家用充電', '充電站', '停車場', '代檢廠', '保養廠'];
+  function refreshTagList() {
+    const seen = new Set(), out = [];
+    [...records.map((r) => r.tag), ...TAG_DEFAULTS].forEach((t) => { if (t && !seen.has(t)) { seen.add(t); out.push(t); } });
+    const html = out.slice(0, 30).map((t) => `<option value="${esc(t)}"></option>`).join('');
+    if ($('tagList').innerHTML !== html) $('tagList').innerHTML = html;
   }
 
   /* ---------- 紀錄表單 ---------- */
@@ -1518,12 +1773,13 @@
       chargeType: $('fChargeType').value,
       desc: $('fDesc').value.trim(),
       cost: parseFloat($('fCost').value),
+      tag: $('fTag').value.trim(),
       note: $('fNote').value.trim()
     };
   }
 
   function clearForm() {
-    ['fOdo', 'fLiters', 'fAmount', 'fKwh', 'fChargeAmount', 'fParking', 'fDesc', 'fCost', 'fNote'].forEach((id) => { $(id).value = ''; });
+    ['fOdo', 'fLiters', 'fAmount', 'fKwh', 'fChargeAmount', 'fParking', 'fDesc', 'fCost', 'fTag', 'fNote'].forEach((id) => { $(id).value = ''; });
     $('fChargeType').value = '';
     $('fReset').checked = false;
     $('fDate').value = todayStr();
@@ -1639,6 +1895,7 @@
     $('fParking').value = (r.kind === 'charge' || r.kind === 'both') && r.parkingFee > 0 ? r.parkingFee : '';
     $('fDesc').value = r.desc || '';
     $('fCost').value = SERVICE.includes(r.kind) ? r.cost : '';
+    $('fTag').value = r.tag || '';
     $('fNote').value = r.note || '';
     $('fReset').checked = r.reset;
     showError('');
@@ -1717,6 +1974,11 @@
     $('vfTitle').textContent = mode === 'edit' ? '編輯車輛' : (vm.first ? '新增第一台車輛' : '新增車輛');
     $('vfName').value = v ? v.name : '';
     $('vfNote').value = v ? v.note : '';
+    $('vfTax').value = v && v.taxYear ? v.taxYear : '';
+    $('vfIns').value = v && v.insuranceYear ? v.insuranceYear : '';
+    $('vfInspect').value = v && v.inspectFee ? v.inspectFee : '';
+    $('vfInsDue').value = v ? v.insuranceDue : '';
+    $('vfInspectDue').value = v ? v.inspectDue : '';
     $('vfDelete').classList.toggle('hidden', mode !== 'edit');
     $('vfDelPanel').classList.add('hidden');
     $('vfActions').classList.remove('hidden');
@@ -1733,15 +1995,28 @@
     const name = clipChars($('vfName').value.trim(), 20);
     const err = (m) => { $('vfError').textContent = m; $('vfError').classList.remove('hidden'); };
     if (!name) return err('請輸入車輛名稱');
+    const money = (id, label) => {
+      const raw = $(id).value.trim();
+      if (raw === '') return 0;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0) { err(`${label}必須是 0 以上的數字（沒有就留空）`); return null; }
+      return n;
+    };
+    const taxYear = money('vfTax', '年度稅金'); if (taxYear === null) return;
+    const insuranceYear = money('vfIns', '年度保險費'); if (insuranceYear === null) return;
+    const inspectFee = money('vfInspect', '驗車費'); if (inspectFee === null) return;
+    const dateOk = (id) => { const v = $(id).value; return v === '' || DATE_RE.test(v); };
+    if (!dateOk('vfInsDue') || !dateOk('vfInspectDue')) return err('日期格式不正確');
     const next = {
-      name, type: vm.type,
+      name, type: vm.type, taxYear, insuranceYear, inspectFee,
+      insuranceDue: $('vfInsDue').value, inspectDue: $('vfInspectDue').value,
       icon: clipChars(vm.icon, 8) || VTYPES[vm.type].icon,
       color: safeColor(vm.color, VTYPES[vm.type].color),
       note: clipChars($('vfNote').value.trim(), 40)
     };
     if (vm.mode === 'add') {
       const id = uid();
-      const data = { ...next, settings: normSettings(), createdAt: Date.now() };
+      const data = { ...next, settings: normSettings(), createdAt: Date.now() };   // 新車輛：固定支出欄位一併寫入
       guard(fb.setDoc(dref('vehicles', id), data), '新增車輛');
       state.pendingVid = id;
       state.vehicles = [...state.vehicles, normVehicle(id, data)];
@@ -1811,10 +2086,14 @@
   function exportJson() {
     const v = currentVehicle();
     if (!v) return toast('請先登入並選擇車輛', 'error');
-    if (!records.length && settingsEmpty(settings)) return toast('目前沒有資料可匯出', 'error');
+    if (!records.length && settingsEmpty(settings) && fixedEmpty(v)) return toast('目前沒有資料可匯出', 'error');
     const payload = {
-      app: 'vehicle-log', version: 4, exportedAt: new Date().toISOString(),
-      vehicle: { name: v.name, type: v.type, icon: v.icon, color: v.color, note: v.note },
+      app: 'vehicle-log', version: 5, exportedAt: new Date().toISOString(),
+      vehicle: {
+        name: v.name, type: v.type, icon: v.icon, color: v.color, note: v.note,
+        taxYear: v.taxYear, insuranceYear: v.insuranceYear, inspectFee: v.inspectFee,
+        insuranceDue: v.insuranceDue, inspectDue: v.inspectDue, calcSel: calcSel(v)
+      },
       records: [...records].sort(cmp), settings
     };
     download(`vehicle-log-${fname('json')}`, JSON.stringify(payload, null, 2), 'application/json');
@@ -1832,24 +2111,31 @@
     if (!currentVehicle()) return toast('請先登入並選擇車輛', 'error');
     if (!records.length) return toast('目前沒有資料可匯出', 'error');
     const head = ['日期', '類別', '總里程(km)', '與前次差距(km)', '重置', '油種', '加油公升(L)', '油資(元)', '油耗(km/L)',
-      '充電度數(kWh)', '電費(元)', '充電停車費(元)', '充電方式', '電耗(km/kWh)', '項目說明', '保養/輪胎/維修費用(元)', '單筆總費用(元)', '備註'];
+      '充電度數(kWh)', '電費(元)', '充電停車費(元)', '充電方式', '電耗(km/kWh)', '項目說明', '保養/輪胎/維修費用(元)', '單筆總費用(元)', '標籤/站點', '備註'];
     const st = (s, v) => (s === 'ok' ? v.toFixed(2) : s === 'base' ? '基準' : s === 'bad' ? '里程異常' : '');
     const lines = compute(records).map((r) => [
       csvNum(r.date), csvText(KINDS[r.kind]), csvNum(r.odometer), csvNum(r.dist), r.reset ? '是' : '',
       csvText(r.fuel), csvNum(r.hasFuel ? r.liters : ''), csvNum(r.hasFuel ? r.amount : ''), csvText(st(r.fuelState, r.kmpl)),
       csvNum(r.hasCharge ? r.kwh : ''), csvNum(r.hasCharge ? r.chargeAmount : ''), csvNum(r.hasCharge ? r.parkingFee : ''), csvText(r.chargeType), csvText(st(r.chargeState, r.kmkwh)),
-      csvText(r.desc), csvNum(r.isService ? r.cost : ''), csvNum(r.total), csvText(r.note)
+      csvText(r.desc), csvNum(r.isService ? r.cost : ''), csvNum(r.total), csvText(r.tag), csvText(r.note)
     ].join(','));
     const csv = '\uFEFF' + [head.join(','), ...lines].join('\r\n'); // BOM 讓 Excel 正確顯示中文
     download(`vehicle-log-${fname('csv')}`, csv, 'text/csv;charset=utf-8');
     toast('已匯出 CSV');
   }
 
+  function applyFixed(v, f, includeSel) {
+    const ch = { taxYear: f.taxYear, insuranceYear: f.insuranceYear, inspectFee: f.inspectFee, insuranceDue: f.insuranceDue, inspectDue: f.inspectDue };
+    if (includeSel && f.calcSel) ch.calcSel = f.calcSel;
+    Object.assign(v, ch);
+    guard(fb.updateDoc(dref('vehicles', v.id), ch), '更新車輛固定支出');
+  }
+
   async function importJson(file) {
     if (!file) return;
     if (!canWrite()) return needLogin();
     const v = currentVehicle();
-    let incoming, skipped = 0, importedSettings = null;
+    let incoming, skipped = 0, importedSettings = null, importedFixed = null;
     try {
       const data = JSON.parse(await readFile(file));
       const list = Array.isArray(data) ? data : data && Array.isArray(data.records) ? data.records : null;
@@ -1860,16 +2146,21 @@
         const s = normSettings(data.settings);
         if (!settingsEmpty(s)) importedSettings = s;
       }
+      if (data && !Array.isArray(data) && data.vehicle && typeof data.vehicle === 'object') {
+        const f = normFixed(data.vehicle);
+        if (!fixedEmpty(f)) importedFixed = f;
+      }
     } catch (e) {
       return toast('匯入失敗：不是有效的紀錄 JSON', 'error');
     }
-    if (!incoming.length && !importedSettings) return toast('檔案中沒有可用的紀錄', 'error');
+    if (!incoming.length && !importedSettings && !importedFixed) return toast('檔案中沒有可用的紀錄', 'error');
 
     const choice = await dialog({
       title: `匯入到「${v.name}」`,
       body: `<p>檔案中有 <b class="text-slate-100">${incoming.length}</b> 筆有效紀錄${skipped ? `（略過 ${skipped} 筆格式不符）` : ''}。「${esc(v.name)}」目前有 ${records.length} 筆。</p>
              ${importedSettings ? '<p>檔案也包含保養／換輪胎設定。</p>' : ''}
-             <p class="text-slate-400"><b>合併</b>：保留現有資料並加入新紀錄（重複的會略過）${importedSettings ? '；僅在這台車尚未設定時採用檔案的提醒設定' : ''}。<br><b>取代</b>：以檔案內容覆蓋這台車的全部紀錄${importedSettings ? '與提醒設定' : ''}。</p>`,
+             ${importedFixed ? '<p>檔案也包含車輛的稅金／保險／驗車費、到期日與計算器勾選偏好。</p>' : ''}
+             <p class="text-slate-400"><b>合併</b>：保留現有資料並加入新紀錄（重複的會略過）${importedSettings || importedFixed ? '；僅在這台車尚未設定時採用檔案的提醒與固定支出設定' : ''}。<br><b>取代</b>：以檔案內容覆蓋這台車的全部紀錄${importedSettings || importedFixed ? '與提醒／固定支出設定' : ''}。</p>`,
       buttons: [
         { label: '取消', cls: BTN_GHOST, value: 'cancel' },
         { label: '取代全部', cls: BTN_DANGER, value: 'replace' },
@@ -1889,6 +2180,7 @@
       uniq.forEach((r) => ops.push({ type: 'set', ref: recRef(r.id), data: r }));
       nextRecords = uniq;
       if (importedSettings) settings = importedSettings;
+      if (importedFixed) applyFixed(v, importedFixed, true);
       toast(`已取代，共 ${uniq.length} 筆`);
     } else {
       const sig = (r) => `${r.date}|${r.kind}|${r.odometer}|${r.liters}|${r.amount}|${r.kwh}|${r.chargeAmount}|${r.parkingFee}|${r.desc}|${r.cost}`;
@@ -1901,6 +2193,7 @@
       });
       added.forEach((r) => ops.push({ type: 'set', ref: recRef(r.id), data: r }));
       nextRecords = [...records, ...added];
+      if (importedFixed && fixedEmpty(v)) applyFixed(v, importedFixed, true);
       if (importedSettings) Object.keys(REM).forEach((k) => { if (remEmpty(settings[k])) settings[k] = importedSettings[k]; });
       toast(`已合併，新增 ${added.length} 筆`);
     }
@@ -1962,6 +2255,24 @@
     const b = e.target.closest('[data-mode]');
     if (!b) return;
     ui.pmode = b.dataset.mode; ui.pkey = null; saveUI(); render();
+  });
+  $('allToggle').addEventListener('click', () => {
+    if (!state.user) return needLogin();
+    ui.allVeh = !ui.allVeh; saveUI(); syncAllVeh(); render();
+  });
+  $('sec-calc').addEventListener('click', (e) => {
+    const k = e.target.closest('[data-ckey]'), pr = e.target.closest('[data-cpreset]');
+    if (!k && !pr) return;
+    const v = currentVehicle();
+    if (!v || !canWrite()) return needLogin();
+    let sel;
+    if (pr) sel = (CALC_PRESETS.find((x) => x.id === pr.dataset.cpreset) || {}).keys;
+    else { const cur = new Set(calcSel(v)); const key = k.dataset.ckey; if (cur.has(key)) cur.delete(key); else cur.add(key); sel = [...cur]; }
+    if (!sel) return;
+    sel = CALC_ORDER.filter((x) => sel.includes(x));
+    v.calcSel = sel;                                                    // 依 vehicleId 記在 vehicles/{id}.calcSel
+    guard(fb.updateDoc(dref('vehicles', v.id), { calcSel: sel }), '儲存計算器選項');
+    render();
   });
   $('periodSel').addEventListener('change', (e) => { ui.pkey = e.target.value; render(); });
   $('dFilter').addEventListener('change', (e) => { ui.dfilter = e.target.value; render(); });
